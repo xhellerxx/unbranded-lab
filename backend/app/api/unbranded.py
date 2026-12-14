@@ -342,3 +342,49 @@ def view():
     except Exception as e:  # noqa: BLE001
         logger.error(f"view {part} failed: {e}")
         return jsonify({"success": False, "error": "The lab couldn't read that part of the flight."}), 500
+
+
+# ---------------------------------------------------------------------------------------------
+# POST /api/unbranded/ask  (signed)
+#   Body: { simulation_id, agent_id, question, ts }
+# Step 5 from inside The Stack: put one question to one made-up person in a flown crowd.
+# Works only while that flight's world is still open on the lab (until the next flight or a restart).
+# The answer is suggested by the simulator. The Stack labels it and never treats it as a quote.
+# ---------------------------------------------------------------------------------------------
+@unbranded_bp.route('/ask', methods=['POST'])
+def ask():
+    b, err = _signed_body()
+    if err:
+        return err
+    sim = str(b.get("simulation_id") or "")
+    if not _SAFE_ID.match(sim):
+        return jsonify({"success": False, "error": "Unknown flight."}), 400
+    try:
+        agent_id = int(b.get("agent_id"))
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "error": "Unknown person."}), 400
+    question = str(b.get("question") or "").strip()
+    if not question or len(question) > 4000:
+        return jsonify({"success": False, "error": "Ask one question, under 4000 characters."}), 400
+    from ..services.simulation_runner import SimulationRunner
+    try:
+        alive = SimulationRunner.check_env_alive(sim)
+    except Exception:  # noqa: BLE001
+        alive = False
+    if not alive:
+        return jsonify({"success": False, "closed": True,
+                        "error": "This crowd has gone home. Its world closes when the next flight starts or the lab restarts."}), 409
+    c = current_app.test_client()
+    r = c.post("/api/simulation/interview", json={"simulation_id": sim, "agent_id": agent_id, "prompt": question,
+                                                  "platform": "reddit", "timeout": 90})
+    j = r.get_json(silent=True) or {}
+    d = j.get("data") or {}
+    res = d.get("result") or {}
+    text = res.get("response")
+    if not text and isinstance(res.get("platforms"), dict):
+        text = next((v.get("response") for v in res["platforms"].values() if isinstance(v, dict) and v.get("response")), None)
+    if r.status_code >= 400 or not j.get("success") or not text:
+        why = j.get("error") or d.get("error") or ("The lab answered " + str(r.status_code))
+        code = 504 if r.status_code == 504 else 502
+        return jsonify({"success": False, "error": _clip(why, 300)}), code
+    return jsonify({"success": True, "data": {"agent_id": agent_id, "answer": _clip(text, 4000)}})
