@@ -26,22 +26,22 @@
     "files": "files"
   },
   "meta": {
-    "title": "MiroFish - Predict Everything",
-    "description": "MiroFish - Social Media Opinion Simulation System"
+    "title": "unbranded lab",
+    "description": "unbranded lab: the Flight Simulator's back room"
   },
   "nav": {
-    "visitGithub": "Visit our Github page"
+    "visitGithub": "Source code (AGPL)"
   },
   "home": {
-    "tagline": "Concise & Universal Swarm Intelligence Engine",
-    "version": "/ v0.1-Preview",
-    "heroTitle1": "Upload Reports,",
-    "heroTitle2": "Predict the Future",
-    "heroDesc": "From a single document, {brand} extracts reality seeds to auto-generate a parallel world with up to {agentScale}. Inject variables from a god's-eye view to find the {optimalSolution} in complex group dynamics.",
-    "heroDescBrand": "MiroFish",
-    "heroDescAgentScale": "million-scale Agents",
-    "heroDescOptimalSolution": "\"local optimum\"",
-    "slogan": "Let Agents rehearse the future, let decisions prevail",
+    "tagline": "The Flight Simulator's back room",
+    "version": "/ for maintenance",
+    "heroTitle1": "Rehearse an idea,",
+    "heroTitle2": "then test it with real people",
+    "heroDesc": "From cleared research, {brand} builds a small simulated world and a crowd of {agentScale} who react to an idea, so the team can see {optimalSolution} before real money goes in.",
+    "heroDescBrand": "the lab",
+    "heroDescAgentScale": "made-up people",
+    "heroDescOptimalSolution": "what to change and what to test",
+    "slogan": "Synthetic responses. Nobody real was asked. Never a forecast",
     "systemStatus": "System Status",
     "systemReady": "Ready",
     "systemReadyDesc": "Prediction engine on standby. Upload unstructured data to initialize a simulation sequence.",
@@ -67,7 +67,7 @@
     "inputParams": "Input Parameters",
     "simulationPrompt": ">_ 02 / Simulation Prompt",
     "promptPlaceholder": "// Describe your simulation or prediction requirement in natural language",
-    "engineBadge": "Engine: MiroFish-V1.0",
+    "engineBadge": "Engine: MiroFish (AGPL-3.0), modified by unbranded",
     "startEngine": "Start Engine",
     "initializing": "Initializing..."
   },
@@ -75,7 +75,13 @@
     "layoutGraph": "Graph",
     "layoutSplit": "Split",
     "layoutWorkbench": "Workbench",
-    "stepNames": ["Graph Build", "Env Setup", "Run Simulation", "Report Generation", "Deep Interaction"]
+    "stepNames": [
+      "Graph Build",
+      "Env Setup",
+      "Run Simulation",
+      "Report Generation",
+      "Deep Interaction"
+    ]
   },
   "step1": {
     "ontologyGeneration": "Ontology Generation",
@@ -145,7 +151,7 @@
     "setupComplete": "Setup Complete",
     "setupCompleteDesc": "Simulation environment is ready. You can now start the simulation.",
     "roundsConfig": "Simulation Rounds Configuration",
-    "roundsConfigDesc": "MiroFish auto-plans to simulate {hours} real-world hours, each round representing {minutesPerRound} minutes of elapsed time",
+    "roundsConfigDesc": "The lab auto-plans to simulate {hours} real-world hours, each round representing {minutesPerRound} minutes of elapsed time",
     "customToggle": "Custom",
     "roundsUnit": "rounds",
     "estimatedDuration": "For 100 Agents: est. ~{minutes} minutes",
@@ -257,7 +263,7 @@
     "selectChatTarget": "Select chat target",
     "sendSurvey": "Send survey to the world",
     "reportAgentChat": "Report Agent - Chat",
-    "reportAgentDesc": "A conversational version of the report generation agent with access to 4 professional tools and MiroFish's complete memory",
+    "reportAgentDesc": "A conversational version of the report generation agent with access to 4 professional tools and the flight's complete memory",
     "toolInsightForge": "InsightForge Deep Attribution",
     "toolInsightForgeDesc": "Aligns real-world seed data with simulation state, combining Global/Local Memory for cross-temporal deep attribution analysis",
     "toolPanoramaSearch": "PanoramaSearch Full Tracking",

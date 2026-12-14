@@ -208,3 +208,137 @@ def _run(app, flight_id, title, question, plan, rounds):
         _report(flight_id, "failed", "failed", str(e), lab)
     finally:
         _busy.release()
+
+
+# ---------------------------------------------------------------------------------------------
+# POST /api/unbranded/view  (signed, read-only)
+#   Body: { simulation_id, part: "summary"|"feed"|"crowd"|"timeline"|"graph", ts }
+# The Stack's Flight room reads a flown flight through this one door, server to server, so nobody
+# opens the lab to watch a flight. Nothing here changes anything; the signature is the only way in.
+# ---------------------------------------------------------------------------------------------
+_SAFE_ID = __import__("re").compile(r"^[A-Za-z0-9_\-]{4,80}$")
+
+
+def _signed_body():
+    if not _key():
+        return None, (jsonify({"success": False, "error": "Not configured."}), 503)
+    raw = request.get_data(cache=True) or b""
+    got = (request.headers.get("X-Stack-Signature") or "").lower()
+    if not got or not hmac.compare_digest(_sign(raw), got):
+        return None, (jsonify({"success": False, "error": "Bad signature."}), 403)
+    try:
+        b = json.loads(raw.decode("utf-8"))
+    except Exception:  # noqa: BLE001
+        return None, (jsonify({"success": False, "error": "Malformed request."}), 400)
+    if abs(time.time() - int(b.get("ts") or 0)) > 900:
+        return None, (jsonify({"success": False, "error": "Stale request."}), 400)
+    return b, None
+
+
+def _sqlite_rows(db_path, sql, args=()):
+    import sqlite3
+    if not os.path.exists(db_path):
+        return []
+    conn = sqlite3.connect("file:" + db_path + "?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        return [dict(r) for r in conn.execute(sql, args).fetchall()]
+    except sqlite3.OperationalError:
+        return []
+    finally:
+        conn.close()
+
+
+def _clip(s, n=600):
+    s = "" if s is None else str(s)
+    return s if len(s) <= n else s[:n - 1] + "…"
+
+
+def _feed(sim_dir):
+    """Posts and replies from both simulated platforms, with who wrote them, newest round last."""
+    out = {}
+    for plat in ("twitter", "reddit"):
+        db = os.path.join(sim_dir, f"{plat}_simulation.db")
+        users = {r.get("user_id"): (r.get("name") or r.get("user_name") or f"Person {r.get('user_id')}")
+                 for r in _sqlite_rows(db, "SELECT * FROM user")}
+        posts = _sqlite_rows(db, "SELECT * FROM post ORDER BY created_at ASC LIMIT 400")
+        comments = _sqlite_rows(db, "SELECT * FROM comment ORDER BY created_at ASC LIMIT 1200")
+        by_post = {}
+        for c in comments:
+            by_post.setdefault(c.get("post_id"), []).append({
+                "author": users.get(c.get("user_id"), f"Person {c.get('user_id')}"), "user_id": c.get("user_id"),
+                "text": _clip(c.get("content"), 500), "likes": c.get("num_likes") or 0, "at": str(c.get("created_at") or "")})
+        out[plat] = [{
+            "post_id": p.get("post_id"), "author": users.get(p.get("user_id"), f"Person {p.get('user_id')}"),
+            "user_id": p.get("user_id"), "text": _clip(p.get("content") or p.get("quote_content"), 900),
+            "repost_of": p.get("original_post_id"), "likes": p.get("num_likes") or 0, "dislikes": p.get("num_dislikes") or 0,
+            "shares": p.get("num_shares") or 0, "at": str(p.get("created_at") or ""), "replies": by_post.get(p.get("post_id"), [])[:40]
+        } for p in posts]
+    return out
+
+
+def _crowd(c, sim):
+    """Each simulated person: who the lab made them, and how much they did."""
+    people = {}
+    for plat in ("reddit", "twitter"):
+        d = (c.get(f"/api/simulation/{sim}/profiles?platform={plat}").get_json(silent=True) or {}).get("data") or {}
+        for p in d.get("profiles") or []:
+            k = str(p.get("user_id", p.get("agent_id", len(people))))
+            cur = people.setdefault(k, {"agent_id": k})
+            cur["name"] = cur.get("name") or p.get("name") or p.get("realname") or p.get("username") or p.get("user_name")
+            cur["handle"] = cur.get("handle") or p.get("username") or p.get("user_name")
+            for f in ("bio", "persona", "profession", "age", "gender", "country", "mbti"):
+                if p.get(f) and not cur.get(f):
+                    cur[f] = _clip(p.get(f), 900 if f == "persona" else 200)
+    stats = (c.get(f"/api/simulation/{sim}/agent-stats").get_json(silent=True) or {}).get("data") or {}
+    for s in stats.get("stats") or stats.get("agents") or []:
+        k = str(s.get("agent_id"))
+        cur = people.setdefault(k, {"agent_id": k, "name": s.get("agent_name")})
+        cur["actions"] = s.get("total_actions", 0)
+        cur["action_types"] = s.get("action_types", {})
+    return sorted(people.values(), key=lambda x: -(x.get("actions") or 0))
+
+
+@unbranded_bp.route('/view', methods=['POST'])
+def view():
+    b, err = _signed_body()
+    if err:
+        return err
+    sim = str(b.get("simulation_id") or "")
+    part = str(b.get("part") or "summary")
+    if not _SAFE_ID.match(sim):
+        return jsonify({"success": False, "error": "Unknown flight."}), 400
+    from ..config import Config
+    sim_dir = os.path.join(Config.OASIS_SIMULATION_DATA_DIR, sim)
+    if not os.path.isdir(sim_dir):
+        return jsonify({"success": False, "error": "This flight is no longer on the lab."}), 404
+    c = current_app.test_client()
+    try:
+        if part == "feed":
+            data = _feed(sim_dir)
+        elif part == "crowd":
+            data = {"people": _crowd(c, sim)}
+        elif part == "timeline":
+            t = (c.get(f"/api/simulation/{sim}/timeline").get_json(silent=True) or {}).get("data") or {}
+            data = {"rounds": t.get("timeline") or t.get("rounds") or []}
+        elif part == "graph":
+            st = (c.get(f"/api/simulation/{sim}").get_json(silent=True) or {}).get("data") or {}
+            gid = st.get("graph_id") or ""
+            g = (c.get(f"/api/graph/data/{gid}").get_json(silent=True) or {}).get("data") or {} if gid else {}
+            nodes = (g.get("nodes") or [])[:300]
+            keep = {n.get("uuid") for n in nodes}
+            edges = [e for e in (g.get("edges") or []) if e.get("source_node_uuid") in keep and e.get("target_node_uuid") in keep][:900]
+            data = {"nodes": [{"id": n.get("uuid"), "name": _clip(n.get("name"), 80), "kind": (n.get("labels") or ["Entity"])[-1],
+                               "summary": _clip(n.get("summary"), 400)} for n in nodes],
+                    "edges": [{"from": e.get("source_node_uuid"), "to": e.get("target_node_uuid"), "label": _clip(e.get("name"), 60),
+                               "fact": _clip(e.get("fact"), 300)} for e in edges]}
+        else:
+            st = (c.get(f"/api/simulation/{sim}").get_json(silent=True) or {}).get("data") or {}
+            rs = (c.get(f"/api/simulation/{sim}/run-status").get_json(silent=True) or {}).get("data") or {}
+            data = {"status": st.get("status"), "profiles": st.get("profiles_count"), "rounds": rs.get("current_round"),
+                    "total_rounds": rs.get("total_rounds"), "twitter_actions": rs.get("twitter_actions_count"),
+                    "reddit_actions": rs.get("reddit_actions_count")}
+        return jsonify({"success": True, "data": data})
+    except Exception as e:  # noqa: BLE001
+        logger.error(f"view {part} failed: {e}")
+        return jsonify({"success": False, "error": "The lab couldn't read that part of the flight."}), 500

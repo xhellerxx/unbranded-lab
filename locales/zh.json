@@ -26,22 +26,22 @@
     "files": "个文件"
   },
   "meta": {
-    "title": "MiroFish - 预测万物",
-    "description": "MiroFish - 社交媒体舆论模拟系统"
+    "title": "unbranded lab",
+    "description": "unbranded lab: the Flight Simulator's back room"
   },
   "nav": {
-    "visitGithub": "访问我们的Github主页"
+    "visitGithub": "Source code (AGPL)"
   },
   "home": {
-    "tagline": "简洁通用的群体智能引擎",
-    "version": "/ v0.1-预览版",
-    "heroTitle1": "上传任意报告",
-    "heroTitle2": "即刻推演未来",
-    "heroDesc": "即使只有一段文字，{brand} 也能基于其中的现实种子，全自动生成与之对应的至多{agentScale}构成的平行世界。通过上帝视角注入变量，在复杂的群体交互中寻找动态环境下的{optimalSolution}",
-    "heroDescBrand": "MiroFish",
-    "heroDescAgentScale": "百万级Agent",
-    "heroDescOptimalSolution": "\"局部最优解\"",
-    "slogan": "让未来在 Agent 群中预演，让决策在百战后胜出",
+    "tagline": "The Flight Simulator's back room",
+    "version": "/ for maintenance",
+    "heroTitle1": "Rehearse an idea,",
+    "heroTitle2": "then test it with real people",
+    "heroDesc": "From cleared research, {brand} builds a small simulated world and a crowd of {agentScale} who react to an idea, so the team can see {optimalSolution} before real money goes in.",
+    "heroDescBrand": "the lab",
+    "heroDescAgentScale": "made-up people",
+    "heroDescOptimalSolution": "what to change and what to test",
+    "slogan": "Synthetic responses. Nobody real was asked. Never a forecast",
     "systemStatus": "系统状态",
     "systemReady": "准备就绪",
     "systemReadyDesc": "预测引擎待命中，可上传多份非结构化数据以初始化模拟序列",
@@ -75,7 +75,13 @@
     "layoutGraph": "图谱",
     "layoutSplit": "双栏",
     "layoutWorkbench": "工作台",
-    "stepNames": ["图谱构建", "环境搭建", "开始模拟", "报告生成", "深度互动"]
+    "stepNames": [
+      "图谱构建",
+      "环境搭建",
+      "开始模拟",
+      "报告生成",
+      "深度互动"
+    ]
   },
   "step1": {
     "ontologyGeneration": "本体生成",
